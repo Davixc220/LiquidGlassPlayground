@@ -1,11 +1,5 @@
 import SwiftUI
 
-/// Aba 2 — Física mecânica & morphing.
-///
-/// 1. Sandbox de fusão líquida (`GlassEffectContainer` + `DragGesture`)
-///    com slider de `spacing` (0–80pt).
-/// 2. Menu expansível elástico (`glassEffectID` + `@Namespace`) com física de
-///    mola configurável (`response`, `dampingFraction`, `bounce`).
 struct PhysicsMorphLabView: View {
     @Environment(PlaygroundState.self) private var state
     @Namespace private var namespace
@@ -40,7 +34,6 @@ struct PhysicsMorphLabView: View {
                 .foregroundStyle(.white.opacity(0.75))
                 .fixedSize(horizontal: false, vertical: true)
 
-            // ── Sandbox (draggable blobs)
             ZStack {
                 RoundedRectangle(cornerRadius: 22)
                     .fill(.black.opacity(0.25))
@@ -71,7 +64,8 @@ struct PhysicsMorphLabView: View {
                     .foregroundStyle(isFusing ? Color.green : Color.white.opacity(0.55))
                     .padding(.top, 250)
             }
-            .frame(maxWidth: .infinity, height: 300)
+            .frame(maxWidth: .infinity)
+            .frame(height: 300)
 
             labeledSlider(
                 title: "Espaçamento do container",
@@ -108,7 +102,6 @@ struct PhysicsMorphLabView: View {
 
             GlassEffectContainer(spacing: state.morphSpacing) {
                 VStack(spacing: 26) {
-                    // Sub-buttons enter/exit — the container morphs glass with IDs
                     ZStack {
                         if expanded {
                             VStack(spacing: 12) {
@@ -130,7 +123,6 @@ struct PhysicsMorphLabView: View {
                     }
                     .frame(height: 200)
 
-                    // Central FAB (morphs with the container)
                     Button {
                         withAnimation(morphSpring) { expanded.toggle() }
                     } label: {
@@ -157,21 +149,21 @@ struct PhysicsMorphLabView: View {
                 title: "response (mola)",
                 value: Binding(get: { state.springResponse }, set: { state.springResponse = $0 }),
                 range: 0.15 ... 1.0, step: 0.01,
-                format: { "\($0, specifier: "%.2f")" }
+                format: { String(format: "%.2f", $0) }
             )
 
             labeledSlider(
                 title: "dampingFraction (gelatina → rígido)",
                 value: Binding(get: { state.springDampingFraction }, set: { state.springDampingFraction = $0 }),
                 range: 0.35 ... 1.0, step: 0.01,
-                format: { "\($0, specifier: "%.2f")" }
+                format: { String(format: "%.2f", $0) }
             )
 
             labeledSlider(
                 title: "bounce (0 = rígido, 1 = elástico)",
                 value: Binding(get: { state.springBounce }, set: { state.springBounce = $0 }),
                 range: 0 ... 1.0, step: 0.01,
-                format: { "\($0, specifier: "%.2f")" }
+                format: { String(format: "%.2f", $0) }
             )
 
             HStack {
@@ -179,7 +171,7 @@ struct PhysicsMorphLabView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.8))
                 Spacer()
-                Text("response \(state.springResponse, specifier: "%.2f") · damping \(state.springDampingFraction, specifier: "%.2f") · bounce \(state.springBounce, specifier: "%.2f")")
+                Text(String(format: "response %.2f · damping %.2f · bounce %.2f", state.springResponse, state.springDampingFraction, state.springBounce))
                     .font(.caption2.monospaced())
                     .foregroundStyle(.white.opacity(0.45))
             }
@@ -189,7 +181,7 @@ struct PhysicsMorphLabView: View {
     // MARK: - Helpers
 
     private var morphSpring: Animation {
-        .spring(response: state.springResponse, dampingFraction: state.springDampingFraction, bounce: state.springBounce)
+        Animation.spring(response: state.springResponse, dampingFraction: state.springDampingFraction)
     }
 
     private var isFusing: Bool {
@@ -255,78 +247,70 @@ struct PhysicsMorphLabView: View {
         static let defaults: [Blob] = [
             Blob(kind: .circle, position: CGPoint(x: -95, y: -45)),
             Blob(kind: .circle, position: CGPoint(x: 95, y: -45)),
-            Blob(kind: .pill,   position: CGPoint(x: 0, y: 62)),
-        ]
-    }
-
-    struct MorphSub: Hashable {
-        let id: String
-        let icon: String
-        let title: String
-
-        static let allCases: [MorphSub] = [
-            MorphSub(id: "sub-home",   icon: "house.fill",  title: "Início"),
-            MorphSub(id: "sub-cam",    icon: "camera.fill", title: "Câmera"),
-            MorphSub(id: "sub-notes",  icon: "doc.text.fill", title: "Notas"),
-        ]
-    }
-
-    struct BlobView: View {
-        let kind: Blob.Kind
-        @Binding var position: CGPoint
-        let state: PlaygroundState
-        @State private var dragAnchor: CGPoint? = nil
-
-        private var size: CGSize {
-            kind == .pill ? CGSize(width: 116, height: 54) : CGSize(width: 68, height: 68)
-        }
-
-        private var glassShape: LabShape {
-            kind == .pill ? LabShape(kind: .capsule) : LabShape(kind: .circle)
-        }
-
-        var body: some View {
-            VStack(spacing: 0) {
-                Image(systemName: kind == .pill ? "water.waves" : "sparkle")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: size.width, height: size.height)
-            }
-            .labGlass(state, shape: glassShape)
-            .offset(x: position.x, y: position.y)
-            .gesture(
-                DragGesture()
-                    .onChanged { g in
-                        if dragAnchor == nil { dragAnchor = position }
-                        if let anchor = dragAnchor {
-                            position = CGPoint(
-                                x: anchor.x + g.translation.width,
-                                y: anchor.y + g.translation.height
-                            )
-                        }
-                    }
-                    .onEnded { _ in dragAnchor = nil }
-            )
-        }
-    }
-
-    @ViewBuilder
-    func PhysicsSectionCard<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(title).labSectionTitle()
-            content()
-        }
-        .padding(16)
-        .labGlass(state, shape: LabShape(kind: .rounded, radius: 22), interactive: false)
-    }
-
-    // MARK: - Footer
-
-    private var footerNote: some View {
-        Text("Arraste até que as esferas fundem — o spacing é o parâmetro único que controla isso. Modo iDroid: usa ultraThinMaterial no lugar.")
-            .font(.caption2)
-            .foregroundStyle(.white.opacity(0.4))
-            .frame(maxWidth: .infinity)
-            .padding(.top, 4)
-    }
+Use o código com cuidado.
+Blob(kind: .pill,   position: CGPoint(x: 0, y: 62)),
+]
+}
+struct MorphSub: Hashable {
+let id: String
+let icon: String
+let title: String
+static let allCases: [MorphSub] = [
+MorphSub(id: "sub-home",   icon: "house.fill",  title: "Início"),
+MorphSub(id: "sub-cam",    icon: "camera.fill", title: "Câmera"),
+MorphSub(id: "sub-notes",  icon: "doc.text.fill", title: "Notas"),
+]
+}
+struct BlobView: View {
+let kind: Blob.Kind
+@Binding var position: CGPoint
+let state: PlaygroundState
+@State private var dragAnchor: CGPoint? = nil
+private var size: CGSize {
+kind == .pill ? CGSize(width: 116, height: 54) : CGSize(width: 68, height: 68)
+}
+private var glassShape: LabShape {
+kind == .pill ? LabShape(kind: .capsule) : LabShape(kind: .circle)
+}
+var body: some View {
+VStack(spacing: 0) {
+Image(systemName: kind == .pill ? "water.waves" : "sparkle")
+.font(.title2.weight(.semibold))
+.foregroundStyle(.white)
+.frame(width: size.width, height: size.height)
+}
+.labGlass(state, shape: glassShape)
+.offset(x: position.x, y: position.y)
+.gesture(
+DragGesture()
+.onChanged { g in
+if dragAnchor == nil { dragAnchor = position }
+if let anchor = dragAnchor {
+position = CGPoint(
+x: anchor.x + g.translation.width,
+y: anchor.y + g.translation.height
+)
+}
+}
+.onEnded { _ in dragAnchor = nil }
+)
+}
+}
+@ViewBuilder
+func PhysicsSectionCard<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+VStack(alignment: .leading, spacing: 14) {
+Text(title).labSectionTitle()
+content()
+}
+.padding(16)
+.labGlass(state, shape: LabShape(kind: .rounded, radius: 22), interactive: false)
+}
+// MARK: - Footer
+private var footerNote: some View {
+Text("Arraste até que as esferas fundem — o spacing é o parâmetro único que controla isso. Modo iDroid: usa ultraThinMaterial no lugar.")
+.font(.caption2)
+.foregroundStyle(.white.opacity(0.4))
+.frame(maxWidth: .infinity)
+.padding(.top, 4)
+}
 }
