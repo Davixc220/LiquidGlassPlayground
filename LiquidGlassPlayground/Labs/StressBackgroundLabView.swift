@@ -1,10 +1,6 @@
+import Foundation
 import SwiftUI
 
-/// Aba 4 — Fundo & Teste de Stress.
-///
-/// Seletor de cenários (mesh, grade, texto denso) e, no topo, um contador de
-/// FPS em tempo real. As bolhas de Liquid Glass flutuantes com mola/colisão
-/// estromam a GPU (Vulkan no iDroid) para medir o limite — daí o FPS meter.
 struct StressBackgroundLabView: View {
     @Environment(PlaygroundState.self) private var state
 
@@ -25,7 +21,6 @@ struct StressBackgroundLabView: View {
         ZStack {
             AmbientBackground(scene: state.backgroundScene)
 
-            // ── Physics & rendering layer
             TimelineView(.animation(minimumInterval: 1.0 / 60)) { context in
                 GeometryReader { proxy in
                     ZStack {
@@ -44,7 +39,6 @@ struct StressBackgroundLabView: View {
                 }
             }
 
-            // ── UI overlay (non-blocking)
             VStack(spacing: 12) {
                 headerRow
                 Spacer()
@@ -121,8 +115,8 @@ struct StressBackgroundLabView: View {
             return StressBlob(
                 x: x,
                 y: y,
-                vx: CGFloat(Swift.sin(Double(i) * 1.7)) * 60,
-                vy: CGFloat(Swift.cos(Double(i) * 1.3)) * 60,
+                vx: CGFloat(Foundation.sin(Double(i) * 1.7)) * 60,
+                vy: CGFloat(Foundation.cos(Double(i) * 1.3)) * 60,
                 radius: radius
             )
         }
@@ -135,7 +129,6 @@ struct StressBackgroundLabView: View {
     }
 
     private func pseudoRandom(seed: Int) -> Double {
-        // Deterministic LCG (streaming, no UnpredictableRandom usage in body)
         let x = (UInt(seed) &* 1103515245 &+ 12345) % 2147483648
         return Double(x) / 2147483648.0
     }
@@ -154,10 +147,8 @@ struct StressBackgroundLabView: View {
 
         for i in blobs.indices {
             var b = blobs[i]
-            // gentle drift so they never fully rest
-            b.vx += CGFloat(sin(t * 0.9 + Double(i) * 2.1)) * 42 * CGFloat(dt)
-            b.vy += CGFloat(cos(t * 0.7 + Double(i) * 1.3)) * 42 * CGFloat(dt)
-            // velocity damping
+            b.vx += CGFloat(Foundation.sin(t * 0.9 + Double(i) * 2.1)) * 42 * CGFloat(dt)
+            b.vy += CGFloat(Foundation.cos(t * 0.7 + Double(i) * 1.3)) * 42 * CGFloat(dt)
             b.vx *= 1 - 0.06 * CGFloat(dt)
             b.vy *= 1 - 0.06 * CGFloat(dt)
 
@@ -182,7 +173,6 @@ struct StressBackgroundLabView: View {
             blobs[i] = b
         }
 
-        // Soft collisions — 1 pass
         for i in 0 ..< blobs.count {
             for j in (i + 1) ..< blobs.count {
                 var a = blobs[i]
