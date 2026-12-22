@@ -1,0 +1,88 @@
+# ───────────────────────────────────────────────────────────────────────────
+# Liquid Glass Playground — Unencrypted IPA build (no Apple signing account)
+#
+# Produces Payload/LiquidGlassPlayground.app -> LiquidGlassPlayground.ipa
+# (plain zip, NO code signature / encryption). Suitable for sideloading via:
+#   - "Install in iOS" on tiann/iDroid (requires unencrypted builds)
+#   - any offline sideloading tool that accepts unsigned IPAs
+# ───────────────────────────────────────────────────────────────────────────
+name: Build IPA (Unencrypted)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build & Package
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The runner ships Xcode; iOS 26/27 SDK needs a runner image that
+      # includes it (e.g. macos-26 with Xcode 27). Pin here if your pin
+      # needs a specific Xcode build:
+      - name: Select Xcode
+        run: |
+          NEWEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1)
+          echo "Using Xcode: $NEWEST"
+          sudo xcode-select -s "$NEWEST"
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: |
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build for iOS (generic device, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project LiquidGlassPlayground.xcodeproj \
+            -scheme LiquidGlassPlayground \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            PROVISIONING_PROFILE="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package into .ipa (unsigned, unencrypted)
+        run: |
+          set -euo pipefail
+          APP=$(find build -maxdepth 8 -name 'LiquidGlassPlayground.app' -type d | head -n 1)
+          if [ -z "$APP" ]; then
+            echo "::error::xcodebuild produced no .app bundle"
+            exit 1
+          fi
+          echo "Found app: $APP"
+          rm -rf dist
+          mkdir -p dist/Payload
+          cp -R "$APP" dist/Payload/
+          cd dist
+          # -X: exclude extra file attributes. The zip IS the .ipa.
+          zip -q -r -X "../LiquidGlassPlayground.ipa" Payload
+          cd ..
+          echo "---- IPA contents ----"
+          unzip -l LiquidGlassPlayground.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiquidGlassPlayground.ipa
+          path: LiquidGlassPlayground.ipa
+          if-no-files-found: error
+          retention-days: 30
