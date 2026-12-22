@@ -248,7 +248,6 @@ struct PhysicsMorphLabView: View {
             Blob(kind: .circle, position: CGPoint(x: -95, y: -45)),
             Blob(kind: .circle, position: CGPoint(x: 95, y: -45)),
             Blob(kind: .pill,   position: CGPoint(x: 0, y: 62)),
-Use o código com cuidado.
 ]
 }
 struct MorphSub: Hashable {
