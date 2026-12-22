@@ -1,11 +1,5 @@
 import SwiftUI
 
-/// Full-bleed ambient background used by every lab.
-///
-/// Three scenes, all pure SwiftUI/Canvas (zero network, zero assets):
-/// - `.vibrantMesh` — saturated animated blobs (mesh-like, no assets)
-/// - `.grid`        — high-contrast black/white geometric grid
-/// - `.denseText`   — dense monospaced text scrolling beneath the glass
 struct AmbientBackground: View {
     let scene: PlaygroundState.BackgroundScene
 
@@ -17,7 +11,6 @@ struct AmbientBackground: View {
             case .grid:        GridScene()
             case .denseText:   DenseTextScene()
             }
-            // Subtle vignette so floating controls stay readable
             RadialGradient(
                 colors: [.clear, .black.opacity(0.42)],
                 center: .center,
@@ -32,18 +25,27 @@ struct AmbientBackground: View {
 // MARK: - Vibrant mesh (animated blobs)
 
 struct VibrantMeshScene: View {
+    private struct BlobSpec {
+        let color: Color
+        let speed: CGFloat
+        let delay: CGFloat
+        let radiusRatio: CGFloat
+        let orbit: CGFloat
+    }
+
+    private let blobs: [BlobSpec] = [
+        BlobSpec(color: .indigo, speed: 0.11, delay: 0.0, radiusRatio: 0.55, orbit: 0.28),
+        BlobSpec(color: .cyan,   speed: 0.16, delay: 2.1, radiusRatio: 0.45, orbit: 0.34),
+        BlobSpec(color: .pink,   speed: 0.14, delay: 4.0, radiusRatio: 0.50, orbit: 0.30),
+        BlobSpec(color: .orange, speed: 0.19, delay: 1.2, radiusRatio: 0.42, orbit: 0.38),
+        BlobSpec(color: .purple, speed: 0.09, delay: 5.3, radiusRatio: 0.60, orbit: 0.26),
+        BlobSpec(color: .teal,   speed: 0.15, delay: 3.3, radiusRatio: 0.44, orbit: 0.33),
+    ]
+
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
-                let t = context.date.timeIntervalSinceReferenceDate
-                let blobs: [(color: Color, speed: CGFloat, delay: CGFloat, radiusRatio: CGFloat, orbit: CGFloat)] = [
-                    (.indigo, 0.11, 0.0, 0.55, 0.28),
-                    (.cyan,   0.16, 2.1, 0.45, 0.34),
-                    (.pink,   0.14, 4.0, 0.50, 0.30),
-                    (.orange, 0.19, 1.2, 0.42, 0.38),
-                    (.purple, 0.09, 5.3, 0.60, 0.26),
-                    (.teal,   0.15, 3.3, 0.44, 0.33),
-                ]
                 let cx = size.width / 2
                 let cy = size.height / 2
                 for b in blobs {
@@ -53,15 +55,12 @@ struct VibrantMeshScene: View {
                     let r = min(size.width, size.height) * b.radiusRatio
                     let rect = CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
                     let path = Path(ellipseIn: rect)
-                    let unitCenter = UnitPoint(
-                        x: (x / size.width).clamped(min: 0, max: 1),
-                        y: (y / size.height).clamped(min: 0, max: 1)
-                    )
+                    let center = CGPoint(x: x, y: y)
                     ctx.fill(
                         path,
                         with: .radialGradient(
                             Gradient(colors: [b.color.opacity(0.50), b.color.opacity(0.0)]),
-                            center: unitCenter,
+                            center: center,
                             startRadius: 0,
                             endRadius: r
                         )
@@ -136,7 +135,6 @@ struct DenseTextScene: View {
         "The system glass ignores content behind — never use it for lists.",
     ]
 
-    /// Approximate height of one text block copy (16 rows).
     private static let copyHeight: CGFloat = 560
 
     var body: some View {
