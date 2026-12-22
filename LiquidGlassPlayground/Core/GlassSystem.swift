@@ -6,8 +6,6 @@ enum LabShapeKind: String, CaseIterable, Sendable {
     case capsule, circle, rounded
 }
 
-/// One shape model shared by the Labs: it is drawn as real Liquid Glass on
-/// iOS 26+ and as the iDroid fallback (ultra-thin material + specular rim).
 struct LabShape: Shape {
     var kind: LabShapeKind
     var radius: CGFloat = 24
@@ -29,7 +27,6 @@ struct LabShape: Shape {
         }
     }
 
-    /// 0.5pt specular rim — the fallback equivalent of glass' edge light.
     func specularStroke(lineWidth: CGFloat = 0.5) -> some View {
         self.stroke(
             LinearGradient(
@@ -45,25 +42,17 @@ struct LabShape: Shape {
 // MARK: - Glass construction
 
 extension PlaygroundState {
-    /// Real Liquid Glass for the current global state.
     var labGlassStyle: Glass {
-        var glass = clearVariant ? .clear : .regular
+        var glass: Glass = clearVariant ? .clear : .regular
         glass = glass.tint(tintColor.opacity(glassOpacity))
         if interactiveGlass {
             glass = glass.interactive()
         }
         return glass
     }
-
 }
 
 extension View {
-    /// Applies **Liquid Glass** (Modo 1 — nativo iOS 26/27) or the iDroid
-    /// fallback (Modo 2 — `.ultraThinMaterial` leve + borda especular 0.5pt).
-    ///
-    /// Modifier order rule: apply AFTER `.padding()`, `.frame()` and other
-    /// appearance modifiers. `glassEffect` must be the last "appearance"
-    /// modifier; `.glassEffectID(_:in:)` / union / transition come after it.
     @ViewBuilder
     func labGlass(
         _ state: PlaygroundState,
@@ -89,9 +78,9 @@ extension View {
     }
 }
 
-/// Free helper (file-scoped): builds the `Glass` value used above.
+@MainActor
 func labGlassStyle(state: PlaygroundState, interactive: Bool) -> Glass {
-    var glass = state.clearVariant ? Glass.clear : Glass.regular
+    var glass: Glass = state.clearVariant ? .clear : .regular
     glass = glass.tint(state.tintColor.opacity(state.glassOpacity))
     if interactive { glass = glass.interactive() }
     return glass
@@ -100,7 +89,7 @@ func labGlassStyle(state: PlaygroundState, interactive: Bool) -> Glass {
 // MARK: - Lab text styles
 
 extension Text {
-    func labSectionTitle() -> Text {
+    func labSectionTitle() -> some View {
         self
             .font(.caption.weight(.semibold))
             .tracking(1.6)
